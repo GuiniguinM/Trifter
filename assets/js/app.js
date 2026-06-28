@@ -27,6 +27,16 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(numericValue);
 }
 
+function toSentenceCase(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/\b([A-Za-z])/g, (match) => match.toUpperCase())
+        .replace(/\s([A-Za-z])/g, (match) => match.toLowerCase())
+        .replace(/\b([A-Za-z])([A-Za-z]*)/g, (full, first, rest) => first.toUpperCase() + rest.toLowerCase());
+}
+
 function getProductStatus(product) {
     const stock = Number(product.stock);
     const reorderLevel = Number(product.reorder_level);
@@ -85,11 +95,43 @@ function updateProductSortHeaderStates(table) {
     });
 }
 
+function populateProductCategoryFilter(products) {
+    const select = document.getElementById('productCategoryFilter');
+    if (!select) return;
+
+    const categories = [...new Set((products || [])
+        .map(product => (product.category || '').toString().trim())
+        .filter(Boolean))].sort();
+    const currentValue = select.value || 'all';
+
+    select.innerHTML = '';
+    const allOption = document.createElement('option');
+    allOption.value = 'all';
+    allOption.textContent = 'All categories';
+    select.appendChild(allOption);
+
+    categories.forEach(category => {
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = category;
+        select.appendChild(option);
+    });
+
+    select.value = categories.includes(currentValue) ? currentValue : 'all';
+}
+
 function renderProductsTable(products) {
     const tbody = document.querySelector('#productsTable tbody');
     if (!tbody) return;
+
+    const filterSelect = document.getElementById('productCategoryFilter');
+    const selectedCategory = filterSelect?.value || 'all';
+    const filteredProducts = selectedCategory === 'all'
+        ? (products || [])
+        : (products || []).filter(product => (product.category || '').toString().trim() === selectedCategory);
+
     tbody.innerHTML = '';
-    const sortedProducts = sortProductList(products);
+    const sortedProducts = sortProductList(filteredProducts);
     sortedProducts.forEach(product => {
         const row = document.createElement('tr');
         const productPrice = Number(product.price);
@@ -118,6 +160,12 @@ function bindProductSortHeaders() {
     const table = document.getElementById('productsTable');
     if (!table) return;
     const headers = table.querySelectorAll('th.sortable');
+    const categoryFilter = document.getElementById('productCategoryFilter');
+    if (categoryFilter) {
+        categoryFilter.addEventListener('change', () => {
+            renderProductsTable(window.appProducts || []);
+        });
+    }
     headers.forEach(th => {
         th.addEventListener('click', () => {
             const key = th.dataset.sortKey;
@@ -163,6 +211,7 @@ async function loadProducts() {
     const tbody = document.querySelector('#productsTable tbody');
 
     if (tbody) {
+        populateProductCategoryFilter(products);
         tbody.innerHTML = '';
         renderProductsTable(products);
         // removed population here to handle it globally below
@@ -487,20 +536,22 @@ function bindProductForm() {
             id: $('#product-id').value || null,
             sku: $('#product-sku').value.trim(),
             barcode_value: $('#product-barcode').value.trim(),
-            name: $('#product-name').value.trim(),
-            description: $('#product-description').value.trim(),
+            name: toSentenceCase($('#product-name').value.trim()),
+            description: toSentenceCase($('#product-description').value.trim()),
             price: $('#product-price').value ? parseFloat($('#product-price').value) : 0,
             stock: $('#product-stock').value ? parseInt($('#product-stock').value, 10) : 0,
             reorder_level: $('#product-reorder').value ? parseInt($('#product-reorder').value, 10) : 0,
             first_received_date: $('#product-received').value || null,
-            category: $('#product-category').value.trim() || null,
+            category: toSentenceCase($('#product-category').value.trim()) || null,
         };
         const result = await api('product', 'POST', payload);
         await loadProducts();
         if (result.product) {
-            $('#product-id').value = result.product.id;
-            $('#product-sku').value = result.product.sku;
-            $('#product-barcode').value = result.product.barcode_value || '';
+            $('#product-id').value = '';
+            form.reset();
+            $('#product-sku').value = '';
+            $('#product-barcode').value = '';
+            $('#product-name').focus();
         }
     });
     $('#product-clear').addEventListener('click', () => form.reset());
@@ -523,6 +574,8 @@ function bindProductForm() {
             $('#product-reorder').value = product.reorder_level;
             $('#product-received').value = product.first_received_date || '';
             $('#product-category').value = product.category || '';
+            document.querySelector('.form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            $('#product-name').focus();
         }
         if (action === 'print') {
             const product = window.appProducts?.find(item => item.id == id);

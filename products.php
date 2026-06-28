@@ -48,7 +48,14 @@ $activeAnalytics = $current === 'analytics.php' ? 'active' : '';
                 </form>
             </div>
             <div class="list-card">
-                <h3>Inventory List</h3>
+                <div class="list-card-header">
+                    <h3>Inventory List</h3>
+                    <label class="inline-filter">Category
+                        <select id="productCategoryFilter">
+                            <option value="all">All categories</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="table-scroll">
                     <table id="productsTable">
                         <thead>
