@@ -1,7 +1,3 @@
--- Init SQL for Trifter Inventory
--- Creates database, tables, and sample data for local development
--- Init SQL for Trifter Inventory
--- Clean deployment script: drops existing database and recreates schema
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP DATABASE IF EXISTS `trifter_inventory`;
@@ -22,16 +18,6 @@ CREATE TABLE `products` (
   `discontinued_at` TIMESTAMP NULL,
   `first_received_date` DATE NULL,
   `category` VARCHAR(64) NULL,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Ledger entries for basic accounting (independent)
-CREATE TABLE `ledger_entries` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `entry_type` ENUM('revenue','expense','adjustment') NOT NULL,
-  `category` VARCHAR(64) NOT NULL,
-  `amount` DECIMAL(12,2) NOT NULL,
-  `note` VARCHAR(255) NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -58,18 +44,6 @@ CREATE TABLE `stock_movements` (
   CONSTRAINT `fk_stockmov_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Supplier orders / incoming stock
-CREATE TABLE `supplier_orders` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `supplier_name` VARCHAR(128) NOT NULL,
-  `supplier_contact` VARCHAR(255) NULL,
-  `product_id` INT NOT NULL,
-  `quantity` INT NOT NULL,
-  `unit_cost` DECIMAL(10,2) NOT NULL,
-  `total_cost` DECIMAL(12,2) NOT NULL,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT `fk_supplier_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Search history
 CREATE TABLE `search_history` (
@@ -87,6 +61,5 @@ CREATE INDEX `idx_stock_movements_created_at` ON `stock_movements` (`created_at`
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- No seed/sample data in this clean deployment script.
 
 COMMIT;
